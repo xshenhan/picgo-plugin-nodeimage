@@ -1,0 +1,35 @@
+{
+  "name": "picgo-plugin-nodeimage",
+  "version": "1.0.0",
+  "description": "PicGo plugin for NodeImage image hosting service (支持 TLS 1.3)",
+  "main": "index.js",
+  "keywords": [
+    "picgo",
+    "picgo-plugin",
+    "picgo-gui-plugin",
+    "nodeimage",
+    "image-hosting",
+    "图床"
+  ],
+  "author": "xshenhan & Claude Code",
+  "license": "MIT",
+  "homepage": "https://github.com/xshenhan/picgo-plugin-nodeimage#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xshenhan/picgo-plugin-nodeimage.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xshenhan/picgo-plugin-nodeimage/issues"
+  },
+  "engines": {
+    "node": ">=12.0.0"
+  },
+  "peerDependencies": {
+    "picgo": ">=1.4.0"
+  },
+  "files": [
+    "index.js",
+    "README.md",
+    "logo.png"
+  ]
+}
