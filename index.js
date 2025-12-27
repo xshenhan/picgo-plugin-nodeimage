@@ -3,7 +3,7 @@ const fs = require('fs')
 const path = require('path')
 const os = require('os')
 
-// 检测 curl 是否可用
+// Check if curl is available on the system
 function checkCurl() {
   try {
     execSync('curl --version', { stdio: 'ignore' })
@@ -18,11 +18,11 @@ module.exports = (ctx) => {
     const userConfig = ctx.getConfig('picBed.nodeimage')
 
     if (!userConfig || !userConfig.apiKey) {
-      throw new Error('请先在图床设置中配置 NodeImage API Key')
+      throw new Error('Please configure NodeImage API Key in PicBed settings')
     }
 
     if (!checkCurl()) {
-      throw new Error('系统未安装 curl，请先安装 curl 命令行工具')
+      throw new Error('curl is not installed. Please install curl first')
     }
 
     const apiKey = userConfig.apiKey
@@ -38,54 +38,54 @@ module.exports = (ctx) => {
       } else if (img.base64Image) {
         imageBuffer = Buffer.from(img.base64Image, 'base64')
       } else {
-        throw new Error('无法读取图片数据')
+        throw new Error('Unable to read image data')
       }
 
       const fileName = img.fileName || `image_${Date.now()}.png`
 
-      // 写入临时文件
+      // Write to temp file
       const tempDir = os.tmpdir()
       const tempFile = path.join(tempDir, `picgo_nodeimage_${Date.now()}_${fileName}`)
 
       try {
         fs.writeFileSync(tempFile, imageBuffer)
 
-        // 使用系统 curl 发送请求（支持 TLS 1.3）
-        // 跨平台兼容：使用双引号包裹路径
+        // Use system curl for TLS 1.3 support
+        // Cross-platform: use forward slashes for path
         const curlCmd = `curl -s -X POST "${apiUrl}" -H "X-API-Key: ${apiKey}" -F "image=@${tempFile.replace(/\\/g, '/')}"`
 
         const result = execSync(curlCmd, {
           encoding: 'utf-8',
-          timeout: 120000,  // 2分钟超时，大文件需要更长时间
-          windowsHide: true  // Windows 下隐藏命令行窗口
+          timeout: 120000,  // 2 min timeout for large files
+          windowsHide: true  // Hide console window on Windows
         })
 
-        // 清理临时文件
+        // Clean up temp file
         fs.unlinkSync(tempFile)
 
         let body
         try {
           body = JSON.parse(result)
         } catch (e) {
-          throw new Error('响应解析失败: ' + result.substring(0, 100))
+          throw new Error('Failed to parse response: ' + result.substring(0, 100))
         }
 
         if (body.error) {
           throw new Error('NodeImage: ' + body.error)
         }
 
-        // 获取图片 URL
+        // Get image URL
         const imgUrl = (body.links && body.links.direct) || body.url || body.link
 
         if (!imgUrl) {
-          throw new Error('NodeImage 返回中未找到 URL: ' + JSON.stringify(body))
+          throw new Error('URL not found in response: ' + JSON.stringify(body))
         }
 
         img.imgUrl = imgUrl
         img.url = imgUrl
 
       } catch (err) {
-        // 确保清理临时文件
+        // Ensure temp file cleanup
         if (fs.existsSync(tempFile)) {
           fs.unlinkSync(tempFile)
         }
@@ -114,7 +114,7 @@ module.exports = (ctx) => {
   const register = () => {
     ctx.helper.uploader.register('nodeimage', {
       handle,
-      name: 'NodeImage 图床',
+      name: 'NodeImage',
       config
     })
   }
@@ -122,13 +122,13 @@ module.exports = (ctx) => {
   const guiMenu = (ctx) => {
     return [
       {
-        label: '测试 API 连接',
+        label: 'Test API Connection',
         async handle (ctx, guiApi) {
           const userConfig = ctx.getConfig('picBed.nodeimage')
           if (!userConfig || !userConfig.apiKey) {
             guiApi.showNotification({
               title: 'NodeImage',
-              body: '请先配置 API Key'
+              body: 'Please configure API Key first'
             })
             return
           }
@@ -136,7 +136,7 @@ module.exports = (ctx) => {
           if (!checkCurl()) {
             guiApi.showNotification({
               title: 'NodeImage',
-              body: '系统未安装 curl'
+              body: 'curl is not installed'
             })
             return
           }
@@ -150,18 +150,18 @@ module.exports = (ctx) => {
             const body = JSON.parse(result)
             if (body.error) {
               guiApi.showNotification({
-                title: 'NodeImage 连接失败',
+                title: 'NodeImage Connection Failed',
                 body: body.error
               })
             } else {
               guiApi.showNotification({
-                title: 'NodeImage 连接成功',
-                body: 'API Key 有效'
+                title: 'NodeImage Connection Success',
+                body: 'API Key is valid'
               })
             }
           } catch (e) {
             guiApi.showNotification({
-              title: 'NodeImage 连接失败',
+              title: 'NodeImage Connection Failed',
               body: e.message
             })
           }
